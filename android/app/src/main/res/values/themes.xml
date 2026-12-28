@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <color name="night">#FF2A100D</color>
+    <color name="bottle">#FF8E2C25</color>
+    <color name="yellow">#FFF0B429</color>
+    <color name="ivory">#FFFBF3DD</color>
+
+    <!-- Dark from the first frame: the window shows dark red until the page paints. -->
+    <style name="Theme.Boteco" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/night</item>
+        <item name="android:colorBackground">@color/night</item>
+        <item name="android:colorPrimary">@color/bottle</item>
+        <item name="android:colorAccent">@color/yellow</item>
+        <item name="android:statusBarColor">@color/night</item>
+        <item name="android:navigationBarColor">@color/night</item>
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+        <item name="android:windowLayoutInDisplayCutoutMode" tools:targetApi="28">shortEdges</item>
+    </style>
+</resources>

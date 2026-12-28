@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Boteco Truco</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./music.css">
+<!-- client.js's imports, named here so they load together. -->
+<link rel="modulepreload" href="./logic.js"><link rel="modulepreload" href="./src/render.js"><link rel="modulepreload" href="./src/layout.js">
+<link rel="modulepreload" href="./src/audio.js"><link rel="modulepreload" href="./src/cards.js"><link rel="modulepreload" href="./src/table.js">
+<link rel="modulepreload" href="./src/music.js"><link rel="modulepreload" href="./src/tracks.js"><link rel="modulepreload" href="./src/room.js">
+<link rel="modulepreload" href="./src/net.js"><link rel="modulepreload" href="./src/i18n.js"><link rel="modulepreload" href="./src/links.js">
+</head>
+<body>
+<!-- Words come from src/i18n.js: data-t fills the text, data-a the aria-label. -->
+<div id="frame">
+<canvas id="game" width="960" height="540" aria-hidden="true"></canvas>
+<p id="turn-hint"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="10" width="12" height="19" rx="2"/><path d="M8.5 26h3"/><path d="M19 5.5a10 10 0 0 1 9 9.5"/><path d="M25 13l3 2.2 2-3.2"/></svg><span data-t="turnHint"></span></p>
+<div id="stage" data-screen="title">
+
+  <!-- the table -->
+  <div id="seats" class="tbl"></div>
+  <div id="vira" class="tbl"><div id="vira-cards"></div><p id="vira-label"></p></div>
+  <div id="stake" class="tbl"><span data-t="hud.stake"></span><b id="stake-n">1</b></div>
+  <div id="pips" class="tbl" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div id="played" class="tbl"></div>
+  <div id="board" class="tbl" role="img" data-a="aria.score">
+    <div class="side us"><span id="bd-us-l"></span><svg id="bd-us-t" viewBox="0 0 64 22"></svg><b id="bd-us">0</b></div>
+    <div class="side them"><span id="bd-them-l"></span><svg id="bd-them-t" viewBox="0 0 64 22"></svg><b id="bd-them">0</b></div>
+    <p id="bd-hand"></p>
+  </div>
+  <button id="btn-menu" class="tbl round" data-a="aria.menu" aria-haspopup="dialog"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h12"/></svg></button>
+  <div id="shout" class="tbl" hidden aria-hidden="true"><b></b></div>
+  <div id="callout" class="tbl" hidden aria-live="polite"></div>
+  <p id="sr" class="sr-only" aria-live="polite"></p>
+
+  <div id="bar" class="tbl">
+    <div id="hint" aria-live="polite"></div>
+  </div>
+  <div id="acts-left" class="tbl">
+    <button id="btn-advice" class="ghost" data-t="btn.advice"></button>
+    <button id="btn-hide" class="ghost" data-t="btn.hide" aria-pressed="false"></button>
+  </div>
+  <div id="acts-right" class="tbl">
+    <button id="btn-truco" class="shouter"></button>
+    <div id="answers" hidden>
+      <button id="btn-raise" class="shouter small"></button>
+      <button id="btn-accept" class="brass" data-t="btn.accept"></button>
+      <button id="btn-run" class="ghost" data-t="btn.run"></button>
+    </div>
+    <button id="btn-continue" class="brass" hidden></button>
+  </div>
+  <div id="hand" class="tbl" role="group" data-a="aria.hand"></div>
+
+  <div id="eleven" class="tbl panel" hidden role="dialog" aria-labelledby="el-title">
+    <h2 id="el-title" data-t="eleven.title"></h2>
+    <p id="el-text"></p>
+    <div class="el-row">
+      <div id="el-vira"><p id="el-vira-cap" class="el-cap"></p><div id="el-vira-card" class="minis"></div></div>
+      <div id="el-partner"><p id="el-who" class="el-cap"></p><div id="el-cards" class="minis"></div></div>
+    </div>
+    <div class="menu row">
+      <button id="el-play" class="brass big" data-t="btn.play11"></button>
+      <button id="el-run" class="ghost" data-t="btn.run11"></button>
+    </div>
+  </div>
+
+  <button id="mute" class="round"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7.5h3.5L11 3.5v13L6.5 12.5H3z"/><path class="on" d="M13.5 7q2 3 0 6M15.8 5q3.4 5 0 10"/><path class="no" d="M13.5 7.5l4.5 5M18 7.5l-4.5 5"/></svg></button>
+  <div id="music"></div>
+
+  <div id="intro" class="panel" hidden role="dialog" aria-labelledby="intro-title">
+    <h2 id="intro-title" data-t="intro.title"></h2>
+    <ol id="intro-rules"></ol>
+    <div class="intro-row"><span class="intro-k" data-t="level"></span><div class="choice" data-choice="level"></div></div>
+    <p class="choice-note" data-note="level"></p>
+    <button id="intro-go" class="brass big" data-t="intro.go"></button>
+  </div>
+
+  <section id="title" class="screen">
+    <div class="logo" aria-hidden="true">
+      <div id="logo-cards"></div>
+      <span class="logo-top">Boteco</span>
+      <span class="logo-main">TRUCO</span>
+    </div>
+    <h1 class="sr-only">Boteco Truco</h1>
+    <p class="tag" data-t="app.tag"></p>
+    <div class="menu">
+      <div class="menu-pair">
+        <button id="resume" class="brass big" hidden></button>
+        <button id="start" class="brass big" data-t="title.play"></button>
+      </div>
+      <div class="menu-pair" id="lobby-pair">
+        <button id="btn-lobby" class="ghost" data-t="title.lobby"></button>
+        <button id="btn-join" class="ghost" data-t="title.join"></button>
+      </div>
+      <div class="menu-pair">
+        <button id="btn-setup" class="ghost" data-t="title.setup"></button>
+        <button id="btn-how" class="ghost" data-t="title.how"></button>
+      </div>
+    </div>
+    <p id="title-record" class="record"></p>
+    <button id="btn-lang" class="ghost" data-t="title.lang"></button>
+    <!-- The author's affiliate link. Its address lives in src/links.js, the one place to change it. -->
+    <a id="aff" class="aff" target="_blank" rel="noopener sponsored"><b data-t="aff.text"></b><small data-t="aff.note"></small></a>
+  </section>
+
+  <section id="setup" class="screen" hidden aria-labelledby="setup-title">
+    <div class="sheet">
+    <h2 id="setup-title" class="sign" data-t="setup.title"></h2>
+    <div class="setup-grid">
+      <span class="intro-k" data-t="size"></span><div class="choice" data-choice="size"></div><p class="choice-note" data-note="size"></p>
+      <span class="intro-k" data-t="level"></span><div class="choice" data-choice="level"></div><p class="choice-note" data-note="level"></p>
+    </div>
+    <div class="toggles" id="setup-toggles"></div>
+    <div class="menu row">
+      <button id="setup-go" class="brass big" data-t="setup.go"></button>
+      <button id="setup-back" class="ghost" data-t="back"></button>
+    </div>
+    </div>
+  </section>
+
+  <section id="tablemenu" class="screen" hidden role="dialog" aria-labelledby="tm-title">
+    <div class="sheet">
+    <h2 id="tm-title" class="sign"></h2>
+    <p id="tm-text" class="sub"></p>
+    <div class="menu">
+      <button id="tm-back" class="brass big" data-t="menu.back"></button>
+      <div class="menu-pair">
+        <button id="tm-how" class="ghost" data-t="title.how"></button>
+        <button id="tm-leave" class="ghost"></button>
+      </div>
+    </div>
+    <p id="tm-note" class="sub" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <section id="howto" class="screen" hidden aria-labelledby="how-title">
+    <div class="sheet slate">
+    <h2 id="how-title" class="sign" data-t="how.title"></h2>
+    <ol id="how-list"></ol>
+    <p class="sub" data-t="how.sub"></p>
+    <div class="menu"><button id="how-back" class="brass" data-t="how.ok"></button></div>
+    </div>
+  </section>
+
+  <section id="lobby" class="screen" hidden aria-labelledby="lobby-title">
+    <h2 id="lobby-title" class="sign"></h2>
+    <p id="lobby-status" class="sub" role="status" aria-live="polite"></p>
+    <div class="lobby-grid">
+      <div class="lb-panel">
+        <div class="lb-head lb-room"><span data-t="lobby.code"></span> <b id="lobby-code" class="lb-code"></b></div>
+        <div class="lb-invite"><button id="invite-copy" class="brass"></button><button id="invite-share" class="brass" data-t="lobby.share"></button></div>
+        <label class="lb-head" for="lobby-name" data-t="lobby.name"></label>
+        <input id="lobby-name" type="text" maxlength="16" autocomplete="nickname" spellcheck="false">
+        <div class="choice" data-choice="size" data-room></div>
+        <div class="choice" data-choice="level" data-room></div>
+        <div id="lobby-toggles"></div>
+      </div>
+      <div class="lb-panel">
+        <div class="lb-head"><span data-t="lobby.people"></span> <span id="lobby-count" class="lb-dim"></span></div>
+        <div id="lobby-pairs"></div>
+        <p class="lb-note" data-t="lobby.note"></p>
+      </div>
+    </div>
+    <div class="menu row">
+      <button id="lobby-start" class="brass big" data-t="lobby.start"></button>
+      <button id="lobby-leave" class="ghost"></button>
+    </div>
+  </section>
+
+  <section id="join" class="screen" hidden aria-labelledby="join-title">
+    <div class="sheet">
+    <h2 id="join-title" class="sign" data-t="join.title"></h2>
+    <p class="sub" data-t="join.ask"></p>
+    <div class="lb-panel lb-join">
+      <label class="lb-head" for="join-input" data-t="join.codeL"></label>
+      <input id="join-input" type="text" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="next" placeholder="K7MP2Q" aria-describedby="join-status">
+      <label class="lb-head" for="join-name" data-t="join.nameL"></label>
+      <input id="join-name" type="text" maxlength="16" autocomplete="nickname" spellcheck="false" enterkeyhint="go">
+    </div>
+    <p id="join-status" class="sub" role="status" aria-live="polite"></p>
+    <div class="menu row">
+      <button id="join-go" class="brass big" data-t="join.go"></button>
+      <button id="join-back" class="ghost" data-t="back"></button>
+    </div>
+    </div>
+  </section>
+
+  <section id="notice" class="screen" hidden aria-labelledby="notice-title">
+    <div class="sheet">
+    <h2 id="notice-title" class="sign"></h2>
+    <p id="notice-text" class="sub" role="alert"></p>
+    <div class="menu row">
+      <button id="notice-retry" class="brass" hidden data-t="notice.retry"></button>
+      <button id="notice-ok" class="ghost" data-t="notice.ok"></button>
+    </div>
+    </div>
+  </section>
+
+  <section id="result" class="screen" hidden aria-labelledby="res-title">
+    <div class="sheet">
+    <h2 id="res-title" class="sign"></h2>
+    <div id="res-board" class="chalk">
+      <div><span id="res-us-l"></span><b id="res-us"></b></div><i>x</i><div><span id="res-them-l"></span><b id="res-them"></b></div>
+    </div>
+    <p id="res-detail" class="sub"></p>
+    <div class="menu row">
+      <button id="again" class="brass big" data-t="res.again"></button>
+      <button id="res-setup" class="ghost" data-t="res.change"></button>
+      <button id="res-lobby" class="ghost" data-t="res.lobby"></button>
+      <p id="res-wait" class="sub" data-t="res.wait"></p>
+      <button id="res-title-btn" class="ghost"></button>
+    </div>
+    </div>
+  </section>
+</div>
+</div>
+<script type="module" src="./client.js"></script>
+</body></html>
