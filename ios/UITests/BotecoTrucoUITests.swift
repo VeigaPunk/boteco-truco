@@ -58,7 +58,11 @@ final class BotecoTrucoUITests: XCTestCase {
         let accept = button(app, "Accept"), eleven = button(app, "Play (worth 3)")
         var moves = 0
         try require("the end of the first hand", 420) {
-            if next.exists && next.isHittable { return true }
+            if next.exists && next.isHittable {
+                if moves > 0 { return true }
+                // The others called truco and ran before my turn came: play on until I had one.
+                next.tap(); settle(2); return false
+            }
             for call in [accept, eleven] where call.exists && call.isEnabled && call.isHittable { call.tap(); moves += 1; return false }
             guard card.exists, card.isEnabled, card.isHittable, advice.exists, advice.isEnabled else { return false }
             if moves == 0 { advice.tap(); settle(0.7); shot("03-table-my-turn") }
