@@ -31,8 +31,6 @@ defaults:
 jobs:
   ios:
     name: IPA and simulator tests
-    # GitHub charges for Macs in a private repository: there it runs only when started by hand.
-    if: ${{ !github.event.repository.private || github.event_name == 'workflow_dispatch' }}
     runs-on: macos-26
     timeout-minutes: 60
     env:
