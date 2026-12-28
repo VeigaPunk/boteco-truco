@@ -51,10 +51,10 @@ final class BotecoTrucoUITests: XCTestCase {
         settle(1)
         shot("02-first-table-card")
         deal.tap()
-        try require("the first hand", 20) { shows(app, "Hand 1") && !deal.exists }
+        try require("the first hand", 20) { holdsCards(app) && !deal.exists }
         let next = button(app, "Next hand"), advice = button(app, "Ask the waiter")
         // A card, as "7 of diamonds" or "3 of spades, manilha". The first tap lifts it, the second plays it.
-        let card = app.descendants(matching: .any).matching(NSPredicate(format: "label MATCHES %@", "^(10|[2-9]|Ace|A|Jack|J|Queen|Q|King|K) of (spades|hearts|diamonds|clubs).*")).firstMatch
+        let card = firstCard(app)
         let accept = button(app, "Accept"), eleven = button(app, "Play (worth 3)")
         var moves = 0
         try require("the end of the first hand", 420) {
@@ -70,7 +70,7 @@ final class BotecoTrucoUITests: XCTestCase {
         settle(1)
         shot("04-standings")
         next.tap()
-        try require("the second hand", 30) { shows(app, "Hand 2") }
+        try require("the second hand", 30) { holdsCards(app) && !next.exists }
         settle(2)
         shot("05-second-hand")
 
@@ -89,7 +89,7 @@ final class BotecoTrucoUITests: XCTestCase {
         let again = button(app, containing: "Resume: ")
         try require("the resume button after the app was closed", 60) { again.exists && again.isHittable }
         again.tap()
-        try require("the same match back", 20) { shows(app, "Hand 2") }
+        try require("the same match back", 20) { holdsCards(app) && !again.exists }
         settle(1)
         shot("07-resumed")
     }
@@ -122,7 +122,7 @@ final class BotecoTrucoUITests: XCTestCase {
         settle(1)
         shot("10-lobby-guest")
         try waitForButton(app, "Deal the cards", timeout: 10).tap()
-        try require("the online table", 30) { shows(app, "Hand 1") }
+        try require("the online table", 30) { holdsCards(app) }
         try require("the guest's word that it sits at the same table", 60) { Self.read(dir, "guest-dealt.txt") != nil }
         settle(1)
         shot("11-online-table")
@@ -201,6 +201,15 @@ final class BotecoTrucoUITests: XCTestCase {
     private func staticText(_ app: XCUIApplication, containing text: String) -> XCUIElement {
         app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@", text)).firstMatch
     }
+
+    /// The scoreboard is one picture to VoiceOver, so a dealt hand is known by its cards.
+    @MainActor
+    private func firstCard(_ app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label MATCHES %@", "^(10|[2-9]|Ace|A|Jack|J|Queen|Q|King|K) of (spades|hearts|diamonds|clubs).*")).firstMatch
+    }
+
+    @MainActor
+    private func holdsCards(_ app: XCUIApplication) -> Bool { firstCard(app).exists }
 
     @MainActor
     private func shows(_ app: XCUIApplication, _ text: String) -> Bool {
@@ -289,6 +298,9 @@ final class BotecoTrucoUITests: XCTestCase {
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.03)).tap()
         if poll(5, until: { !shareSheetUp(app) }) { return }
         app.swipeDown()
+        if poll(5, until: { !shareSheetUp(app) }) { return }
+        // On its side the phone shows the sheet in full height, with room beside it only.
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.03, dy: 0.5)).tap()
         _ = poll(5, until: { !shareSheetUp(app) })
     }
 
