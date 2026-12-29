@@ -8,6 +8,12 @@ Truco Paulista numa mesa de boteco, para Android. Joga-se sozinho contra o compu
 
 ![Boteco Truco](docs/showcase/card.png)
 
+## iPhone e iPad
+
+O mesmo jogo, na mesma mesa online, em `ios/` (iOS 16 ou mais novo). Não está na App Store: o arquivo `.ipa` se instala com SideStore, AltStore ou Sideloadly, que o assinam com o seu Apple ID. Com um Apple ID gratuito a assinatura vale 7 dias e o SideStore e o AltStore a renovam.
+
+O GitHub Actions (`.github/workflows/ios.yml`) compila num Mac, confere o `.ipa` e joga uma mão inteira no simulador de iPhone; o arquivo sai no artefato `boteco-truco-ipa`. Ainda não foi testado num iPhone de verdade. A música é Ogg Vorbis: iPhones com iOS antigo, sem suporte a esse formato, ficam só com os efeitos. Em segundo plano o iOS mantém uma mesa online por cerca de 30 segundos.
+
 ## Regras
 
 - Baralho de 40 cartas (sem 8, 9 e 10), três para cada um. Em duplas, seu parceiro senta na sua frente.
@@ -35,6 +41,7 @@ Um celular abre a sala e manda o código de seis letras (ou o convite pronto). O
 | `src/i18n.js` | Todos os textos, PT e EN. |
 | `src/links.js` | O link de afiliado, num lugar só. |
 | `android/` | O aplicativo: uma WebView com os arquivos deste repositório. |
+| `ios/` | O aplicativo para iPhone e iPad: uma WKWebView com os mesmos arquivos. |
 | `docs/showcase/` | Cartão, vídeos e textos de divulgação. |
 
 ```sh
