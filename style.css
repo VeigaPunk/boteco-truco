@@ -276,7 +276,7 @@ input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--mustard)
 .lb-head { font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: var(--dim); }
 .lb-code { font: 900 32px/1 var(--display); letter-spacing: 4px; color: var(--mustard-hi); margin-left: 6px; -webkit-user-select: text; user-select: text; }
 .lb-invite { display: flex; gap: 8px; } .lb-invite button { flex: 1; min-height: 46px; }
-input::placeholder { color: rgba(29,21,18,.28); }
+input::placeholder { color: rgba(29,21,18,.65); }
 input[type="text"] { width: 100%; min-height: 46px; padding: 8px 10px; border: 3px solid var(--ink); border-radius: var(--r); background: var(--ivory); color: var(--ink); font: 700 17px var(--body);
   -webkit-user-select: text; user-select: text; }
 #join-input { font: 900 26px var(--display); letter-spacing: 5px; text-transform: uppercase; text-align: center; }
@@ -318,7 +318,17 @@ input[type="text"] { width: 100%; min-height: 46px; padding: 8px 10px; border: 3
 #music .mp-panel { background: var(--panel); border-color: var(--ink); }
 
 /* ---------- small screens held upright ---------- */
-@media (pointer: coarse) { button.round::after, .swap::after { inset: -9px -7px; } }
+@media (pointer: coarse) {
+  button.round::after, .swap::after { inset: -9px -7px; }
+  /* Invisible touch padding only (insets sit outside the 3px border): neighbouring hit areas never overlap. */
+  .menu button, .pick { position: relative; }
+  #btn-lang::after, #how-back::after, .menu button::after, .pick::after { content: ''; position: absolute; }
+  #btn-lang::after { inset: -12px; }
+  #how-back::after { inset: -10px -6px; }
+  .menu button::after { inset: -7px; }
+  .pick::after { inset: -9px -5px; }
+  #lobby .pick::after { inset: -5px; }
+}
 #turn-hint { display: none; }
 @media (orientation: portrait) and (pointer: coarse) {
   #turn-hint { display: flex; position: fixed; left: 16px; right: 16px; bottom: calc(50% + 28.125vw + 18px); margin: 0; align-items: center; justify-content: center; gap: 10px;

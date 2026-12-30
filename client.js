@@ -9,7 +9,7 @@ import { cardEl } from './src/cards.js';
 import { createMusicPlayer } from './src/music.js';
 import { createHost, createGuest, cleanName, cleanSettings, parseRoomCode } from './src/room.js';
 import { seatSpots } from './src/layout.js';
-import { lobbySupported, hostRoom, joinRoom, failureKey } from './src/net.js';
+import { lobbySupported, hostRoom, joinRoom, failureKey, inviteLink } from './src/net.js';
 import { t, lang, setLang } from './src/i18n.js';
 import { AFFILIATE_URL } from './src/links.js';
 
@@ -127,7 +127,12 @@ const dropTimers = () => { for (const id of timers) clearTimeout(id); timers.cle
 
 // What lies over the table: null, 'menu' or 'help' (How to play, opened from the menu). The screen stays 'table'
 // underneath: a solo table waits, an online table plays on.
-let overlay = null, closeArmed = false;
+let overlay = null, closeArmed = false, overlayFrom = null, introFrom = null;
+function focusBack(el) {
+  if (!el || !el.isConnected || el.disabled || el.closest('[hidden]')) el = $('btn-menu');
+  el.focus({ preventScroll: true });
+  if (document.activeElement !== el) $('btn-menu').focus({ preventScroll: true });
+}
 
 const SCREENS = ['title', 'setup', 'howto', 'result', 'lobby', 'join', 'notice'];
 function setScreen(name) {
@@ -218,6 +223,7 @@ const focusTitle = () => ($('resume').hidden ? $('start') : $('resume')).focus({
 function setOverlay(o) {
   if (overlay === o) return;
   const was = overlay;
+  if (o && !was) overlayFrom = document.activeElement && document.activeElement !== document.body ? document.activeElement : $('btn-menu');
   overlay = o; closeArmed = false;
   $('tablemenu').hidden = o !== 'menu'; $('howto').hidden = o !== 'help';
   holdTable();
@@ -227,6 +233,7 @@ function setOverlay(o) {
     $('tm-note').textContent = t(`menu.${k}.n`); $('tm-leave').textContent = t(k === 'host' ? 'menu.close' : 'menu.leave');
     (was === 'help' ? $('tm-how') : $('tm-back')).focus({ preventScroll: true });
   } else if (o === 'help') $('how-back').focus({ preventScroll: true });
+  else if (was && screen === 'table' && !introOpen) focusBack(overlayFrom);
 }
 // Under the menu or the first-table card the table cannot be touched or tabbed into.
 function holdTable() { for (const id of ['hand', 'acts-left', 'acts-right', 'btn-menu', 'eleven']) $(id).inert = !!overlay || introOpen; }
@@ -543,11 +550,12 @@ function updateClock(frac) {
 
 // ---------- first table ----------
 // The first match is dealt under a short card with the rules that matter at once; the table waits until it is closed.
-function openIntro() { introOpen = true; holdTable(); $('intro').hidden = false; $('callout').hidden = true; paintChoices(); $('intro-go').focus({ preventScroll: true }); }
+function openIntro() { introOpen = true; introFrom = document.activeElement; holdTable(); $('intro').hidden = false; $('callout').hidden = true; paintChoices(); $('intro-go').focus({ preventScroll: true }); }
 function closeIntro() {
   if (!introOpen) return;
   introOpen = false; introDone = true; holdTable(); $('intro').hidden = true; store.set('intro', 1);
   if (view && screen === 'table') paintTable();
+  if (screen === 'table') focusBack(introFrom);
 }
 
 // ---------- choices shared by the setup screen, the first-table card and the lobby ----------
@@ -612,7 +620,7 @@ function showResult() {
   $('res-us-l').textContent = $('bd-us-l').textContent; $('res-them-l').textContent = $('bd-them-l').textContent;
   $('res-us').textContent = v.score[us]; $('res-them').textContent = v.score[1 - us];
   $('res-board').classList.toggle('won', seated && win);
-  $('res-detail').textContent = [t('res.hands', { n: v.round }), seated && count.moves ? t('res.review', { a: count.same, b: count.moves }) : ''].join(' ');
+  $('res-detail').textContent = [t(v.round === 1 ? 'res.hand1' : 'res.hands', { n: v.round }), seated && count.moves ? t('res.review', { a: count.same, b: count.moves }) : ''].join(' ');
   const k = session.kind;
   $('again').hidden = k === 'guest'; $('res-setup').hidden = k !== 'solo'; $('res-lobby').hidden = k !== 'host'; $('res-wait').hidden = k !== 'guest';
   $('res-title-btn').textContent = t(k === 'host' ? 'lobby.close' : k === 'guest' ? 'menu.leave' : 'res.title');
@@ -720,7 +728,7 @@ async function joinLobby() {
     room.start();
   } catch (e) {
     if (attempt === joinAttempt) showNotice(t('notice.noJoin'), t(failureKey(e, 'guest')), () => { showJoin(code); joinLobby(); });
-  } finally { busy(false); }
+  } finally { if (attempt === joinAttempt) busy(false); }
 }
 
 // Host and guest rooms call this whenever something changed.
@@ -742,12 +750,13 @@ function onRoom() {
 }
 function roomEnded(r) {
   // A guest whose own network dropped sees the same close as a host leaving; its seat stays saved so the code rejoins.
-  const reason = r.reason, offline = navigator.onLine === false;
-  if ((reason === 'host-left' || reason === 'closed') && !offline) store.set('room', null);
+  const code = roomCode, name = savedName(), reason = r.reason, offline = navigator.onLine === false;
+  if ((reason === 'closed' || reason === 'replaced' || reason === 'version') && !offline) store.set('room', null);
   leaveRoom();
   const known = { full: ['notice.full', 'notice.full.d'], replaced: ['notice.replaced', 'notice.replaced.d'], version: ['notice.version', 'notice.version.d'], lost: ['notice.noJoin', 'notice.lost.d'] };
   const [a, b] = known[reason] || (offline ? ['notice.offline', 'notice.offline.d'] : ['notice.left', 'notice.left.d']);
-  showNotice(t(a), t(b));
+  const retry = reason === 'host-left' || reason === 'lost' || reason === 'left' || (!known[reason] && offline);
+  showNotice(t(a), t(b), retry && code ? () => { showJoin(code); $('join-name').value = name; joinLobby(); } : null);
 }
 
 function showLobby() {
@@ -814,7 +823,7 @@ function commitName() {
   if (!name || name === savedName()) return;
   store.set('name', name); session.room?.setName(name);
 }
-const invitation = () => t('invite', { code: roomCode });
+const invitation = () => `${t('invite', { code: roomCode })}\n${inviteLink(roomCode)}`;
 async function copyInvite() {
   if (!roomCode) return;
   let ok = false;
@@ -835,6 +844,7 @@ async function shareInvite() {
   try { await navigator.share({ title: 'Boteco Truco', text: invitation() }); } catch { /* dismissed: Copy still works */ }
 }
 function showJoin(code = '') {
+  for (const id of ['join-go', 'join-name', 'join-input']) $(id).disabled = false;
   $('join-input').value = code; $('join-name').value = savedName(); $('join-status').textContent = '';
   $('join-input').removeAttribute('aria-invalid');
   setScreen('join');
@@ -878,7 +888,7 @@ addEventListener('keydown', e => {
   if (typingField()) {
     if (k !== 'Enter') return;
     e.preventDefault();
-    if (e.target.id === 'lobby-name') commitName();
+    if (e.target.id === 'lobby-name') { commitName(); e.target.blur(); }
     else if (e.target.id === 'join-input' && !$('join-name').value.trim()) $('join-name').focus();
     else $('join-go').click();
     return;
@@ -887,6 +897,18 @@ addEventListener('keydown', e => {
   if (/^m$/i.test(k)) { toggleMute(); return; }
   if (/^n$/i.test(k)) { ost.next(); return; }
   if (/^p$/i.test(k)) { ost.toggle(); return; }
+  if (k === 'Tab') {
+    const dialog = introOpen ? $('intro') : overlay === 'menu' ? $('tablemenu') : overlay === 'help' ? $('howto') : !$('eleven').hidden ? $('eleven') : null;
+    if (dialog) {
+      const items = [...dialog.querySelectorAll('button:not(:disabled), input:not(:disabled)')].filter(el => el.getClientRects().length);
+      if (items.length) {
+        e.preventDefault();
+        const i = items.indexOf(document.activeElement);
+        (i < 0 ? items[0] : items[(i + (e.shiftKey ? items.length - 1 : 1)) % items.length]).focus({ preventScroll: true });
+      }
+    }
+    return;
+  }
   if (k === 'Escape') { if (goBack()) e.preventDefault(); return; }
   if (screen !== 'table' || !view || overlay || introOpen) return;
   if (k === 'ArrowLeft' || k === 'ArrowRight') { e.preventDefault(); hand.focusBy(k === 'ArrowLeft' ? -1 : 1); }

@@ -15,7 +15,7 @@ export function createAudio() {
         noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
         const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
       }
-      if (ac.state === 'suspended') ac.resume().catch(() => {});
+      if (ac.state !== 'running') ac.resume().catch(() => {});
     } catch { ac = null; }
   }
   let bus = null;
