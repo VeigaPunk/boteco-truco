@@ -1,0 +1,19 @@
+{
+  "tag": "v1.0.1",
+  "title": "Boteco Truco 1.0.1",
+  "notes": "Instala por cima da versão anterior e mantém seus dados. Quem ficou na 1.0.0 continua jogando na mesma mesa.\n\n*It installs over the version before and keeps your data. Friends still on 1.0.0 can play at the same table.*\n\n## Novidades / What is new\n\n- A conexão caiu? Seu lugar fica guardado, e **Tentar de novo** leva você de volta a ele. *When your connection drops, your seat is kept and **Try again** takes you back to it.*\n- Dá para sair de uma entrada lenta em uma sala e tentar de novo na hora. *You can leave a slow join and try again right away.*\n- Os botões menores ficaram mais fáceis de acertar, e os da música não se confundem mais com o vizinho. *Small buttons are easier to hit, and the music buttons no longer trigger the one beside them.*\n- O modo de jogar usa os nomes certos dos botões, e uma partida vencida na primeira mão conta 1 mão. *How to play names the real buttons, and a match won on the first hand counts 1 hand.*\n- iPhone: o convite traz um link que abre a sala, o som volta depois de uma ligação, e a sala termina de abrir quando você troca de app. *iPhone: invitations carry a link that opens the room, sound comes back after a call, and a room finishes opening while you switch apps.*\n\n## iPhone\n\n`boteco-truco-1.0.1.ipa` é a versão para iPhone e iPad, a partir do iOS 16.0. Instale com SideStore, AltStore ou Sideloadly, que assinam o app com o seu próprio Apple ID; com um Apple ID gratuito, é preciso renovar a cada 7 dias. Foi testada no simulador de iPhone, ainda não em um iPhone de verdade.\n\n*`boteco-truco-1.0.1.ipa` is the iPhone and iPad version, for iOS 16.0 or later. Install it with SideStore, AltStore or Sideloadly, which sign it with your own Apple ID; with a free Apple ID it has to be refreshed every 7 days. It was tested on the iPhone simulator, not yet on a real iPhone.*\n\nSHA-256:\n- `boteco-truco.apk`: `093f485890a985c54d5f9cfeaa0d946699cd680ba98bbf3bbd322656b01f8c6e`\n- `boteco-truco-1.0.1.ipa`: `911d5633626a25cbad8e5eb01fc1d7e22211bb959e0c21ec00b73823e094957d`\n",
+  "files": [
+    {
+      "name": "boteco-truco.apk",
+      "branch": "downloads",
+      "path": "boteco-truco.apk",
+      "sha256": "093f485890a985c54d5f9cfeaa0d946699cd680ba98bbf3bbd322656b01f8c6e"
+    }
+  ],
+  "ipa": {
+    "run": 52806676549,
+    "artifact": "boteco-truco-ipa",
+    "name": "boteco-truco-1.0.1.ipa",
+    "sha256": "911d5633626a25cbad8e5eb01fc1d7e22211bb959e0c21ec00b73823e094957d"
+  }
+}
